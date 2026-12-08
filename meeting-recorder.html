@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ミーティング録音</title>
+<meta name="claude:search" content="作業前ミーティング向けの録音アプリ。大きなボタンを1回押すだけで録音と停止ができ、録音は日付と時刻の名前で一覧に並び、その場で再生でき、選んで削除したり端末へ書き出したりもできる。最大録音時間や自動削除までの日数を変えられ、起動したらすぐ録音を始める設定もある。スマホ向けのシンプルなボイスレコーダー。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5f7;--fg:#1c1e21;--card:#fff;--bd:#d0d4da;--ac:#1a73e8;--rec:#c62828;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--fg:#e8eaed;--card:#1f2226;--bd:#3a3f46;--ac:#8ab4f8}}
+:root[data-theme="dark"]{--bg:#15171a;--fg:#e8eaed;--card:#1f2226;--bd:#3a3f46;--ac:#8ab4f8}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+#app,#bye{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 14px}
+#rec{width:100%;height:96px;font-size:24px;font-weight:700;color:#fff;background:var(--ac);border:0;border-radius:16px;cursor:pointer}
+#rec.on{background:var(--rec)}
+#el{margin:8px 0;min-height:24px;font-variant-numeric:tabular-nums}
+.set{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin:10px 0}
+.set label{display:flex;align-items:center;gap:8px;margin:6px 0}
+input[type=number]{font:inherit;width:70px;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:4px}
+button.s{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.s:disabled{opacity:.4}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.row small{display:block;opacity:.7}
+#msg{color:var(--rec);min-height:22px}
+#close{width:100%;margin-top:16px}
+#bulk{display:flex;gap:8px;margin:8px 0}
+.row input[type=checkbox]{width:20px;height:20px}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>ミーティング録音</h1>
+  <button id="rec">● 録音開始</button>
+  <div id="el"></div>
+  <div id="msg"></div>
+  <div class="set">
+    <label><input id="auto" type="checkbox"> 起動したらすぐ開始</label>
+    <label>最大録音時間 <input id="maxm" type="number" min="1" max="999" value="20"> 分</label>
+    <label>録音を <input id="days" type="number" min="1" max="999" value="30"> 日後に削除</label>
+  </div>
+  <div id="bulk"><button id="selAll" class="s">全選択/解除</button><button id="selDel" class="s">選択を削除</button></div>
+  <div id="list"></div>
+  <button id="close" class="s">閉じる</button>
+</div>
+<div id="bye" hidden><h1>ミーティング録音</h1><p>録音を停止しました。このタブを閉じてください。</p></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem('mr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mr_'+k,JSON.stringify(v))}catch(e){}}};
+let rec=null,stream=null,chunks=[],startT=0,tm=0,wl=null,au=null,playing=null,sel=new Set(),dl=null;
+const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+const say=t=>{$('msg').textContent=t||''};
+const z=n=>String(n).padStart(2,'0');
+const mmss=s=>z(Math.floor(s/60))+':'+z(Math.floor(s%60));
+const fmt=t=>{const d=new Date(t);return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())};
+// 保存(ブラウザ内のIndexedDB)
+const db=new Promise((ok,ng)=>{try{const r=indexedDB.open('meetrec',1);r.onupgradeneeded=()=>r.result.createObjectStore('r',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}catch(e){ng(e)}});
+const tx=async(m,f)=>{const d=await db;return new Promise((ok,ng)=>{const t=d.transaction('r',m),q=f(t.objectStore('r'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>ng(t.error)})};
+const all=()=>tx('readonly',s=>s.getAll()),put=o=>tx('readwrite',s=>s.put(o)),del=id=>tx('readwrite',s=>s.delete(id));
+async function cleanup(){try{const lim=Date.now()-ls.get('days',30)*864e5;for(const r of await all())if(r.id<lim)await del(r.id)}catch(e){}}
+async function render(){
+  const canExp=!!dl||!window.claude;let a=[];try{a=(await all()).sort((x,y)=>y.id-x.id)}catch(e){say('この環境では録音を保存できません。')}
+  $('list').innerHTML=a.map(r=>'<div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" data-id="'+r.id+'"'+(sel.has(r.id)?' checked':'')+'><span>'+r.name.replace(/\.\w+$/,'')+'<small>'+mmss(r.dur||0)+'</small></span></label><div><button class="s" data-a="p" data-id="'+r.id+'"'+(rec?' disabled':'')+'>'+(playing===r.id?'■ 停止':'▶ 再生')+'</button> '+(canExp?'<button class="s" data-a="e" data-id="'+r.id+'">書き出し</button> ':'')+'<button class="s" data-a="d" data-id="'+r.id+'"'+(rec?' disabled':'')+'>削除</button></div></div>').join('')||'<p style="opacity:.7">録音はまだありません。</p>';
+}
+function stopPlay(){if(au){au.pause();URL.revokeObjectURL(au.src);au=null}playing=null}
+$('list').onclick=async e=>{
+  const b=e.target.closest('button');if(!b||rec)return;const id=+b.dataset.id;
+  if(b.dataset.a==='e'){const r=(await all()).find(x=>x.id===id);if(r)exportRec(r);return}
+  if(b.dataset.a==='p'){
+    if(playing===id){stopPlay();render();return}
+    stopPlay();const r=(await all()).find(x=>x.id===id);if(!r)return;
+    au=new Audio(URL.createObjectURL(r.blob));au.onended=()=>{stopPlay();render()};playing=id;au.play().catch(()=>{stopPlay();say('再生できませんでした。')});render();
+  }else if(b.dataset.arm){stopPlay();await del(id);sel.delete(id);render()}
+  else{b.dataset.arm=1;b.textContent='もう一度押すと削除';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='削除'}},3000)}
+};
+// 書き出し(端末に保存)・選んで削除
+async function exportRec(r){
+  say('');
+  try{
+    if(dl){await dl.save({filename:r.name,data:r.blob})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  }catch(e){if(!e||e.code!=='declined')say('書き出せませんでした。')}
+}
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d;render()}).catch(()=>{});
+$('list').onchange=e=>{const c=e.target.closest('.ck');if(c){const id=+c.dataset.id;c.checked?sel.add(id):sel.delete(id)}};
+$('selAll').onclick=async()=>{const a=await all();if(a.length&&a.every(r=>sel.has(r.id)))sel.clear();else a.forEach(r=>sel.add(r.id));render()};
+$('selDel').onclick=async()=>{
+  const b=$('selDel');if(rec)return;
+  if(!sel.size){say('削除する録音にチェックを入れてください。');return}
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=sel.size+'件を削除(もう一度押す)';setTimeout(()=>{delete b.dataset.arm;b.textContent='選択を削除'},3000);return}
+  delete b.dataset.arm;b.textContent='選択を削除';say('');stopPlay();
+  for(const id of [...sel])await del(id);
+  sel.clear();render();
+};
+// 録音
+function ui(on){
+  $('rec').textContent=on?'■ 停止':'● 録音開始';$('rec').classList.toggle('on',on);
+  if(on){try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wl=l).catch(()=>{})}catch(e){}}
+  else{try{wl&&wl.release()}catch(e){}wl=null;$('el').textContent=''}
+}
+async function start(){
+  if(rec)return;stopPlay();say('');
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000}})}
+  catch(e){say('マイクを使えませんでした。マイクの許可を確認してください。');return}
+  chunks=[];
+  try{rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:32000},mime?{mimeType:mime}:{}))}
+  catch(e){stream.getTracks().forEach(t=>t.stop());say('この端末では録音できません。');return}
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  startT=Date.now();rec.start(1000);ui(true);render();
+  tm=setInterval(()=>{const s=(Date.now()-startT)/1000;$('el').textContent='録音中 '+mmss(s)+' / 最大 '+ls.get('maxm',20)+'分';if(s>=ls.get('maxm',20)*60)stop()},500);
+}
+function stop(){
+  const r=rec;if(!r)return Promise.resolve();
+  rec=null;clearInterval(tm);ui(false);
+  return new Promise(ok=>{
+    r.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const b=new Blob(chunks,{type:r.mimeType||mime});
+      if(b.size){try{await put({id:startT,name:fmt(startT)+(b.type.includes('mp4')?'.m4a':'.webm'),type:b.type,blob:b,dur:(Date.now()-startT)/1000})}catch(e){say('保存できませんでした。')}}
+      await render();ok();
+    };
+    r.stop();
+  });
+}
+$('rec').onclick=()=>rec?stop():start();
+// アプリを閉じる・画面が消える・別アプリへ切り替えると録音を終了(バックグラウンドでは録音しない)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();stopPlay()}});
+addEventListener('pagehide',()=>{stop()});
+$('close').onclick=async()=>{await stop();stopPlay();$('app').hidden=true;$('bye').hidden=false;try{window.close()}catch(e){}};
+// 設定
+$('auto').checked=ls.get('auto',false);$('maxm').value=ls.get('maxm',20);$('days').value=ls.get('days',30);
+$('auto').onchange=()=>ls.set('auto',$('auto').checked);
+[['maxm','maxm'],['days','days']].forEach(([id,k])=>$(id).oninput=()=>{const v=parseInt($(id).value,10);if(v>=1){ls.set(k,v);if(k==='days')cleanup().then(render)}});
+cleanup().then(render);
+if(ls.get('auto',false))start();
+})();
+</script>
+</body>
+</html>
