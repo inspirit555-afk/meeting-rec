@@ -62,7 +62,7 @@ const all=()=>tx('readonly',s=>s.getAll()),put=o=>tx('readwrite',s=>s.put(o)),de
 async function cleanup(){try{const lim=Date.now()-ls.get('days',30)*864e5;for(const r of await all())if(r.id<lim)await del(r.id)}catch(e){}}
 async function render(){
   const canExp=!!dl||!window.claude;let a=[];try{a=(await all()).sort((x,y)=>y.id-x.id)}catch(e){say('この環境では録音を保存できません。')}
-  $('list').innerHTML=a.map(r=>'<div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" data-id="'+r.id+'"'+(sel.has(r.id)?' checked':'')+'><span>'+r.name.replace(/\.\w+$/,'')+'<small>'+mmss(r.dur||0)+'</small></span></label><div><button class="s" data-a="p" data-id="'+r.id+'"'+(rec?' disabled':'')+'>'+(playing===r.id?'■ 停止':'▶ 再生')+'</button> '+(canExp?'<button class="s" data-a="e" data-id="'+r.id+'">書き出し</button> ':'')+'<button class="s" data-a="d" data-id="'+r.id+'"'+(rec?' disabled':'')+'>削除</button></div></div>').join('')||'<p style="opacity:.7">録音はまだありません。</p>';
+  $('list').innerHTML=a.map(r=>'<div class="row"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ck" data-id="'+r.id+'"'+(sel.has(r.id)?' checked':'')+'><span>'+r.name.replace(/\.\w+$/,'')+'<small>'+mmss(r.dur||0)+'</small></span></label><div><button class="s" data-a="p" data-id="'+r.id+'"'+(rec?' disabled':'')+'>'+(playing===r.id?'■ 停止':'▶ 再生')+'</button> '+(canExp?'<button class="s" data-a="e" data-id="'+r.id+'">書き出し(MP3)</button> ':'')+'<button class="s" data-a="d" data-id="'+r.id+'"'+(rec?' disabled':'')+'>削除</button></div></div>').join('')||'<p style="opacity:.7">録音はまだありません。</p>';
 }
 function stopPlay(){if(au){au.pause();URL.revokeObjectURL(au.src);au=null}playing=null}
 $('list').onclick=async e=>{
@@ -76,12 +76,38 @@ $('list').onclick=async e=>{
   else{b.dataset.arm=1;b.textContent='もう一度押すと削除';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='削除'}},3000)}
 };
 // 書き出し(端末に保存)・選んで削除
+let lameP=null,busy=false;
+const loadLame=()=>lameP||(lameP=new Promise((ok,ng)=>{
+  if(window.lamejs)return ok();
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
+  s.onload=()=>window.lamejs?ok():ng(new Error('lame'));s.onerror=()=>{lameP=null;ng(new Error('load'))};document.head.appendChild(s);
+}));
+async function toMp3(blob){
+  await loadLame();
+  const AC=window.AudioContext||window.webkitAudioContext;
+  let ctx;try{ctx=new AC({sampleRate:32000})}catch(e){ctx=new AC()}
+  let buf;try{buf=await ctx.decodeAudioData(await blob.arrayBuffer())}finally{try{ctx.close()}catch(e){}}
+  const f=buf.getChannelData(0),enc=new lamejs.Mp3Encoder(1,buf.sampleRate,96),out=[],N=1152*20;
+  for(let i=0,c=0;i<f.length;i+=N,c++){
+    const n=Math.min(N,f.length-i),p=new Int16Array(n);
+    for(let j=0;j<n;j++){const v=Math.max(-1,Math.min(1,f[i+j]));p[j]=v<0?v*32768:v*32767}
+    const d=enc.encodeBuffer(p);if(d.length)out.push(d);
+    if(c%20===0)await new Promise(r=>setTimeout(r));
+  }
+  const e=enc.flush();if(e.length)out.push(e);
+  return new Blob(out,{type:'audio/mpeg'});
+}
 async function exportRec(r){
-  say('');
+  if(busy)return;busy=true;
+  let blob=r.blob,name=r.name;
+  say('MP3に変換中…(長い録音は少し時間がかかります)');
+  try{blob=await toMp3(r.blob);name=r.name.replace(/\.\w+$/,'')+'.mp3';say('')}
+  catch(e){say('MP3に変換できませんでした(ネット接続が必要です)。元の形式で書き出します。')}
   try{
-    if(dl){await dl.save({filename:r.name,data:r.blob})}
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=r.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+    if(dl){await dl.save({filename:name,data:blob})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
   }catch(e){if(!e||e.code!=='declined')say('書き出せませんでした。')}
+  busy=false;
 }
 if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d;render()}).catch(()=>{});
 $('list').onchange=e=>{const c=e.target.closest('.ck');if(c){const id=+c.dataset.id;c.checked?sel.add(id):sel.delete(id)}};
