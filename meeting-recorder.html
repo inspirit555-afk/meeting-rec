@@ -102,10 +102,10 @@ function ui(on){
 }
 async function start(){
   if(rec)return;stopPlay();say('');
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:16000}})}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
   catch(e){say('マイクを使えませんでした。マイクの許可を確認してください。');return}
   chunks=[];
-  try{rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:32000},mime?{mimeType:mime}:{}))}
+  try{rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:64000},mime?{mimeType:mime}:{}))}
   catch(e){stream.getTracks().forEach(t=>t.stop());say('この端末では録音できません。');return}
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   startT=Date.now();rec.start(1000);ui(true);render();
