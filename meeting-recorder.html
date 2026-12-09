@@ -87,7 +87,7 @@ async function toMp3(blob){
   const AC=window.AudioContext||window.webkitAudioContext;
   let ctx;try{ctx=new AC({sampleRate:32000})}catch(e){ctx=new AC()}
   let buf;try{buf=await ctx.decodeAudioData(await blob.arrayBuffer())}finally{try{ctx.close()}catch(e){}}
-  const f=buf.getChannelData(0),enc=new lamejs.Mp3Encoder(1,buf.sampleRate,96),out=[],N=1152*20;
+  const f=buf.getChannelData(0),enc=new lamejs.Mp3Encoder(1,buf.sampleRate,64),out=[],N=1152*20;
   for(let i=0,c=0;i<f.length;i+=N,c++){
     const n=Math.min(N,f.length-i),p=new Int16Array(n);
     for(let j=0;j<n;j++){const v=Math.max(-1,Math.min(1,f[i+j]));p[j]=v<0?v*32768:v*32767}
@@ -131,7 +131,7 @@ async function start(){
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,sampleRate:{ideal:48000},echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
   catch(e){say('マイクを使えませんでした。マイクの許可を確認してください。');return}
   chunks=[];
-  try{rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:64000},mime?{mimeType:mime}:{}))}
+  try{rec=new MediaRecorder(stream,Object.assign({audioBitsPerSecond:48000},mime?{mimeType:mime}:{}))}
   catch(e){stream.getTracks().forEach(t=>t.stop());say('この端末では録音できません。');return}
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   startT=Date.now();rec.start(1000);ui(true);render();
