@@ -1,6 +1,6 @@
 // 電波が弱い現場でもアプリが開けるように、画面のファイルだけを保存しておく。
 // 録音データはここを通らない(スマホの中のIndexedDBにだけ置く)。
-const CACHE = 'kaigi-rec-v2';
+const CACHE = 'kaigi-rec-v3';
 const FILES = ['./', 'index.html', 'lame.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
