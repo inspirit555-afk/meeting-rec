@@ -5,7 +5,7 @@
 <title>ミーティング録音</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a4fa0">
-<meta name="description" content="スマホで会議を録音して、OneDriveの共有フォルダに保存するアプリ。録音はスマホの中とOneDriveにだけ置かれます。">
+<meta name="description" content="日信電設株式会社のミーティング録音アプリ。スマホで会議を録音して、OneDriveの共有フォルダに保存するアプリ。録音はスマホの中とOneDriveにだけ置かれます。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -78,6 +78,7 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
 .card3 h3{color:var(--red);margin-top:0}
 .card3 ol{font-size:19px;font-weight:500}
 #msg:empty{display:none}
+.co{margin-top:4px;letter-spacing:.05em}
 details summary{cursor:pointer}
 @keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(11,99,197,.6)}50%{box-shadow:0 0 0 10px rgba(11,99,197,0)}}
 .pulse{animation:pl 1.2s infinite;outline:4px solid #ffd166;outline-offset:2px}
@@ -93,6 +94,7 @@ details summary{cursor:pointer}
   <div id="ckList" style="display:flex;flex-direction:column;gap:8px"></div>
   <button class="btn r big mt" id="ckGo">続ける</button>
   <button class="link" id="ckSkip" style="text-align:center">あとでやる（録音画面へ）</button>
+  <p class="small center co">日信電設株式会社</p>
 </section>
 
 <!-- 準備の各項目 -->
@@ -122,6 +124,7 @@ details summary{cursor:pointer}
   <button class="recbtn" id="recBtn">録音<br>開始</button>
   <p class="small center">押すとすぐ録音が始まります</p>
   <button class="btn o mt" data-go="s-list">録音の一覧</button>
+  <p class="small center co">日信電設株式会社</p>
 </section>
 
 <!-- 録音中 -->
@@ -193,6 +196,7 @@ details summary{cursor:pointer}
     <select id="setKeep"><option value="0">すぐ消す</option><option value="3">3日後</option><option value="7">7日後</option></select></label>
   <p class="small">保存していない録音は消しません。録音はこのスマホの中と、自分で保存したOneDriveにだけ置かれます。ほかの場所には送られません。</p>
   <p class="small" id="ver"></p>
+  <p class="small">日信電設株式会社</p>
 </section>
 
 <!-- 手順書 -->
