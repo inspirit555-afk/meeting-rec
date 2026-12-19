@@ -2,17 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>会議録音</title>
+<title>ミーティング録音</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#d92d20">
+<meta name="theme-color" content="#1a4fa0">
 <meta name="description" content="スマホで会議を録音して、OneDriveの共有フォルダに保存するアプリ。録音はスマホの中とOneDriveにだけ置かれます。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="会議録音">
+<meta name="apple-mobile-web-app-title" content="ミーティング録音">
 <style>
-:root{color-scheme:light;--red:#d92d20;--redsoft:#fdecea;--redink:#8d1c13;--blue:#0b63c5;--green:#1f9d55;--greensoft:#e7f6ec;--greenink:#11592f;--ink:#1b1b1b;--sub:#5b5b5b;--line:#e4e4e4;--card:#f4f4f2;--warnbg:#fff4e5}
+:root{color-scheme:light;--red:#1a4fa0;--redsoft:#fff4e5;--redink:#7a4300;--blue:#0b63c5;--green:#1f9d55;--greensoft:#e7f6ec;--greenink:#11592f;--ink:#1b1b1b;--sub:#5b5b5b;--line:#e4e4e4;--card:#f4f4f2;--warnbg:#fff4e5}
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff;color:var(--ink);-webkit-tap-highlight-color:transparent}
 body{font:17px/1.6 system-ui,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -31,7 +31,7 @@ p{margin:0}
 .btn:focus-visible,.link:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f0a020;outline-offset:2px}
 .link{background:none;border:0;padding:8px 0;font:inherit;font-size:16px;color:var(--blue);text-decoration:underline;cursor:pointer;text-align:left}
 .mt{margin-top:auto}
-.warn{background:var(--redsoft);color:var(--redink);border-radius:12px;padding:12px;font-weight:500}
+.warn{background:var(--redsoft);color:var(--redink);border-left:6px solid #f0a020;border-radius:12px;padding:12px;font-weight:500}
 .ok{background:var(--greensoft);color:var(--greenink);border-radius:12px;padding:12px;font-weight:500}
 .info{background:var(--card);border-radius:12px;padding:12px}
 .prog{height:8px;border-radius:9px;background:#eee}.prog div{height:100%;border-radius:9px;background:var(--red);transition:width .3s}
@@ -48,7 +48,7 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
 .nameBox{border:2px solid #e0e0e0;border-radius:12px;padding:10px 12px;font-size:18px;word-break:break-all}
 .nameBox span{display:block;font-size:13px;color:var(--sub)}
 /* 録音ボタン */
-.recbtn{width:min(64vw,230px);aspect-ratio:1;border-radius:50%;background:var(--red);color:#fff;border:0;margin:18px auto 6px;display:grid;place-items:center;font-weight:900;font-size:30px;line-height:1.25;font-family:inherit;box-shadow:0 0 0 14px #fbd5d1;cursor:pointer}
+.recbtn{width:min(64vw,230px);aspect-ratio:1;border-radius:50%;background:var(--red);color:#fff;border:0;margin:18px auto 6px;display:grid;place-items:center;font-weight:900;font-size:30px;line-height:1.25;font-family:inherit;box-shadow:0 0 0 14px #d3e0f3;cursor:pointer}
 .recbtn:active{transform:scale(.97)}
 .stopbtn{width:150px;height:150px;border-radius:50%;background:#222;border:0;margin:6px auto 0;display:grid;place-items:center;cursor:pointer}
 .stopbtn div{width:52px;height:52px;border-radius:8px;background:#fff}
@@ -64,11 +64,11 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
 .item .nm{flex:1 1 60%;min-width:0;word-break:break-all}
 .item .nm small{display:block;color:var(--sub);font-size:14px}
 .badge{flex:none;font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px}
-.badge.n{background:var(--redsoft);color:var(--red)}.badge.y{background:var(--greensoft);color:var(--greenink)}
+.badge.n{background:var(--redsoft);color:var(--redink)}.badge.y{background:var(--greensoft);color:var(--greenink)}
 .acts{display:flex;gap:8px;width:100%}
 .acts button{flex:1;font-weight:600;font-size:15px;font-family:inherit;padding:10px 4px;border-radius:10px;border:1px solid #c8c8c8;background:#fff;color:var(--ink);cursor:pointer}
 .acts button.b{background:var(--blue);border-color:var(--blue);color:#fff}
-.acts button.arm{background:var(--red);border-color:var(--red);color:#fff}
+.acts button.arm{background:#333;border-color:#333;color:#fff}
 .check{width:96px;height:96px;border-radius:50%;background:var(--green);color:#fff;font-size:52px;display:grid;place-items:center;margin:0 auto}
 /* 手順書 */
 .guide h3{margin:18px 0 8px;font-size:19px}
@@ -78,6 +78,9 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
 .card3 h3{color:var(--red);margin-top:0}
 .card3 ol{font-size:19px;font-weight:500}
 #msg:empty{display:none}
+details summary{cursor:pointer}
+@keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(11,99,197,.6)}50%{box-shadow:0 0 0 10px rgba(11,99,197,0)}}
+.pulse{animation:pl 1.2s infinite;outline:4px solid #ffd166;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -105,14 +108,14 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
   <div style="margin:auto 0;display:flex;flex-direction:column;gap:14px;text-align:center">
     <div class="check">✓</div>
     <h1>準備ができました</h1>
-    <p>次からはホーム画面の「会議録音」を押せば、すぐ録音画面が開きます。</p>
+    <p>次からはホーム画面の「ミーティング録音」を押せば、すぐ録音画面が開きます。</p>
     <button class="btn r big" data-go="s-home">録音画面へ</button>
   </div>
 </section>
 
 <!-- 録音画面（ホーム） -->
 <section class="scr" id="s-home" hidden>
-  <div class="top"><h1>会議録音</h1><button class="link" data-go="s-menu">メニュー</button></div>
+  <div class="top"><h1>ミーティング録音</h1><button class="link" data-go="s-menu">メニュー</button></div>
   <div id="homeSetup" class="warn" hidden>最初の準備がまだ終わっていません。<br><button class="link" data-go="s-check" style="color:var(--redink)">準備を続ける</button></div>
   <div id="homeUnsaved" class="warn" hidden></div>
   <div id="msg" class="warn" role="alert"></div>
@@ -140,25 +143,25 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
   <label class="field" id="afSiteWrap"><span>現場名（なくてもOK）</span><input id="afSite" list="sites" maxlength="30" placeholder="例：A棟 定例" autocomplete="off"></label>
   <datalist id="sites"></datalist>
   <p class="small" id="afDur"></p>
-  <div id="afMsg" class="warn" hidden></div>
-  <div id="afSteps" class="info">
+  <div id="afSteps" class="info" style="margin-bottom:auto">
     <b>このあとの操作</b>
     <ol class="sub" style="margin-top:6px">
       <li>共有画面で <b>OneDrive</b> を押す</li>
-      <li><b>会議録音</b> フォルダを選ぶ</li>
+      <li><b>ミーティング録音</b> フォルダを選ぶ</li>
       <li>右上の <b>✓（アップロード）</b> を押す</li>
     </ol>
     <p class="small">LINEやメールには送らないでください。</p>
   </div>
-  <button class="btn b big mt" id="afShare">OneDriveに保存</button>
+  <div id="afMsg" class="warn mt" role="alert" hidden></div>
+  <button class="btn b big" id="afShare">OneDriveに保存</button>
   <button class="btn o" id="afLater">あとで保存する</button>
 </section>
 
 <!-- 保存できたかの確認 -->
 <section class="scr" id="s-confirm" hidden>
   <h1>保存できましたか？</h1>
-  <p>OneDriveアプリに「アップロード完了」と出ているか、会議録音フォルダにファイルがあれば保存できています。</p>
-  <div id="cfDl" class="info" hidden>この端末では共有画面が使えないため、録音をダウンロードしました。OneDriveアプリ（またはブラウザのOneDrive）の「＋」→「アップロード」から、<b>会議録音</b> フォルダに入れてください。</div>
+  <p>OneDriveアプリに「アップロード完了」と出ているか、ミーティング録音フォルダにファイルがあれば保存できています。</p>
+  <div id="cfDl" class="info" hidden>この端末では共有画面が使えないため、録音をダウンロードしました。OneDriveアプリ（またはブラウザのOneDrive）の「＋」→「アップロード」から、<b>ミーティング録音</b> フォルダに入れてください。</div>
   <button class="btn b big" id="cfYes">はい、保存できた</button>
   <button class="btn o" id="cfNo">いいえ、もう一度やる</button>
   <div class="ok mt" id="cfNote"></div>
@@ -199,16 +202,16 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
   <div data-g="card">
     <h1>毎回の使い方</h1>
     <div class="card3" style="margin-top:12px">
-      <h3>会議録音のしかた</h3>
+      <h3>ミーティング録音のしかた</h3>
       <ol>
-        <li>ホーム画面の「会議録音」を開く</li>
-        <li>赤い「録音開始」を押す。スマホは机に置く</li>
+        <li>ホーム画面の「ミーティング録音」を開く</li>
+        <li>青い丸の「録音開始」を押す。スマホは机に置く</li>
         <li>終わったら黒い「停止」を押す</li>
         <li>青い「OneDriveに保存」を押す</li>
-        <li>OneDrive → 会議録音 → ✓ を押す</li>
+        <li>OneDrive → ミーティング録音 → ✓ を押す</li>
         <li>アプリに戻って「はい、保存できた」を押す</li>
       </ol>
-      <p class="small">保存を忘れても、次に開いたとき赤い帯でお知らせします。LINEやメールには送らないでください。</p>
+      <p class="small">保存を忘れても、次に開いたときオレンジの帯でお知らせします。LINEやメールには送らないでください。</p>
     </div>
   </div>
 
@@ -218,20 +221,20 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
       <li><b>送られたリンクをChromeで開く</b>開くと準備チェックリストが出ます。iPhoneはSafariで開きます。</li>
       <li><b>マイクを「許可」、ホーム画面に追加</b>画面の案内どおりに押します。</li>
       <li><b>OneDriveアプリを入れてサインイン</b>会社のメールアドレスとパスワードで入ります。個人のMicrosoftアカウントは使いません。</li>
-      <li><b>共有フォルダを「マイ ファイル」に追加</b>OneDriveアプリの「共有」→「会議録音」→「…」→「マイ ファイルにショートカットを追加」。これで保存先に出てきます。</li>
-      <li><b>テスト保存をする</b>アプリの「テスト録音」で5秒録音し、会議録音フォルダに入るか確かめます。</li>
+      <li><b>共有フォルダを「マイ ファイル」に追加</b>OneDriveアプリの「共有」→「ミーティング録音」→「…」→「マイ ファイルにショートカットを追加」。これで保存先に出てきます。</li>
+      <li><b>テスト保存をする</b>アプリの「テスト録音」で5秒録音し、ミーティング録音フォルダに入るか確かめます。</li>
     </ol>
   </div>
 
   <div data-g="admin">
     <h1>担当者向け：共有フォルダの作り方（最初に1回）</h1>
     <ol>
-      <li><b>PCでOneDriveを開く</b>ブラウザで会社のMicrosoft 365にサインインし、OneDriveを開きます。</li>
-      <li><b>「会議録音」フォルダを作る</b>「＋追加」（または「＋新規」）→「フォルダー」で作ります。</li>
+      <li><b>OneDriveを開く</b>PCならブラウザで会社のMicrosoft 365にサインインしてOneDriveを開きます。スマホならOneDriveアプリでもできます（アプリでは「ファイル」→ 右下の「＋」→「フォルダーの作成」）。</li>
+      <li><b>「ミーティング録音」フォルダを作る</b>「＋追加」（または「＋新規」）→「フォルダー」で作ります。</li>
       <li><b>「特定のユーザー」で共有する</b>フォルダの「共有」→ リンクの設定を「特定のユーザー」にして、上司と録音する人のメールアドレスを入れます。録音する人は「編集可能」、上司は「表示可能」にします。</li>
       <li><b>「リンクを知っている全員」は使わない</b>社外や関係ない人に届かないよう、必ず「特定のユーザー」にします。</li>
       <li><b>このアプリのリンクを録音する人に送る</b>スマホのChromeで開いてもらえば、あとはアプリが案内します。</li>
-      <li><b>上司の聞き方</b>PCならブラウザのOneDriveで「共有」→「会議録音」、スマホならOneDriveアプリの「共有」から開いて、ファイルを押すと再生できます。</li>
+      <li><b>上司の聞き方</b>PCならブラウザのOneDriveで「共有」→「ミーティング録音」、スマホならOneDriveアプリの「共有」から開いて、ファイルを押すと再生できます。</li>
     </ol>
   </div>
 </section>
@@ -316,13 +319,13 @@ const OD_ANDROID='https://play.google.com/store/apps/details?id=com.microsoft.sk
 const OD_IOS='https://apps.apple.com/jp/app/id477537958';
 const OD_OPEN=isIOS?'ms-onedrive://':'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.microsoft.skydrive;S.browser_fallback_url='+encodeURIComponent(OD_ANDROID)+';end';
 const stepHTML={
-  mic:()=>`<p>録音にはマイクを使います。下の赤いボタンを押して、出てきた画面で<b>「許可」</b>（または「アプリの使用時のみ」）を押してください。</p>
+  mic:()=>`<p>録音にはマイクを使います。下の青いボタンを押して、出てきた画面で<b>「許可」</b>（または「アプリの使用時のみ」）を押してください。</p>
     <div id="micErr" class="warn" hidden>マイクが「ブロック」になっています。<br>Chromeの場合：画面上のアドレス欄の左にあるマーク →「権限」→「マイク」→「許可」。<br>そのあと、このページを開き直してください。</div>
     <button class="btn r big mt" data-act="mic">マイクを許可する</button>`,
   home:()=>standalone()?`<div class="ok">ホーム画面から開いています。この項目は終わっています。</div><button class="btn r big mt" data-act="done">次へ</button>`:
     `<p>ホーム画面に追加すると、次からはアイコンを押すだけでこのアプリが開きます。</p>
     ${installEvt?`<button class="btn r big" data-act="install">ホーム画面に追加する</button><p class="small">出てきた画面で「インストール」または「追加」を押してください。</p>`:
-     isIOS?`<div class="info"><ol class="sub"><li>画面下の <b>共有ボタン</b>（四角から上向きの矢印）を押す</li><li><b>「ホーム画面に追加」</b>を押す</li><li>右上の <b>「追加」</b>を押す</li></ol></div><p class="small">Safariで開いているときだけできます。追加したら、ホーム画面の「会議録音」から開き直してください。</p>`:
+     isIOS?`<div class="info"><ol class="sub"><li>画面下の <b>共有ボタン</b>（四角から上向きの矢印）を押す</li><li><b>「ホーム画面に追加」</b>を押す</li><li>右上の <b>「追加」</b>を押す</li></ol></div><p class="small">Safariで開いているときだけできます。追加したら、ホーム画面の「ミーティング録音」から開き直してください。</p>`:
      `<div class="info"><ol class="sub"><li>画面右上の <b>「⋮」</b>（点が縦に3つ）を押す</li><li><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押す</li><li><b>「インストール」</b>（または「追加」）を押す</li></ol></div>`}
     <button class="btn o mt" data-act="done">追加した</button>`,
   od:()=>`<p>下の青いボタンを押すと、${isIOS?'App Store':'Playストア'}の <b>Microsoft OneDrive</b> のページが開きます。</p>
@@ -332,12 +335,15 @@ const stepHTML={
   signin:()=>`<div class="info"><b>OneDriveアプリで入力するもの</b><br>メール：<b>会社のメールアドレス</b><br>パスワード：<b>会社のPCと同じもの</b></div>
     <div class="warn">個人のMicrosoftアカウントではなく、会社のアカウントで入ってください。</div>
     <p><b>サインインしたら、続けて共有フォルダを追加します</b></p>
-    <ol class="sub"><li>OneDriveアプリの下の <b>「共有」</b> を押す</li><li><b>「会議録音」</b> フォルダの横の <b>「…」</b> を押す</li><li><b>「マイ ファイルにショートカットを追加」</b> を押す</li></ol>
-    <p class="small">「会議録音」が見つからないときは、担当者に共有してもらってください。</p>
+    <ol class="sub"><li>OneDriveアプリの下の <b>「共有」</b> を押す</li><li><b>「ミーティング録音」</b> フォルダの横の <b>「…」</b> を押す</li><li><b>「マイ ファイルにショートカットを追加」</b> を押す</li></ol>
+    <p class="small">「ミーティング録音」が見つからないときは、まだ誰もフォルダを作っていないか、共有されていません。</p>
+    <details class="info"><summary><b>「ミーティング録音」フォルダがまだないとき（担当者が1回だけ）</b></summary>
+    <ol class="sub" style="margin-top:8px"><li>OneDriveアプリの下の <b>「ファイル」</b>（マイ ファイル）を開く</li><li>右下の <b>「＋」</b> →「<b>フォルダーの作成</b>」を押す</li><li>名前に <b>ミーティング録音</b> と入れて「作成」</li><li>できたフォルダの <b>「…」</b> →「<b>共有</b>」→ リンクの設定を <b>「特定のユーザー」</b> にして、上司と録音する人のメールアドレスを入れて送る</li></ol>
+    <p class="small">フォルダを作った人は、自分の「ファイル」にもうあるので、ショートカットの追加はいりません。</p></details>
     <a class="btn b" href="${OD_OPEN}">OneDriveアプリを開く</a>
     <button class="btn o mt" data-act="done">サインインと追加ができた</button>`,
-  test:()=>`<p>5秒だけ録音して、実際に「会議録音」フォルダへ保存してみます。本番と同じ操作の練習です。</p>
-    <div class="info"><ol class="sub"><li>共有画面で <b>OneDrive</b> を押す</li><li><b>会議録音</b> フォルダを選ぶ</li><li>右上の <b>✓（アップロード）</b> を押す</li></ol></div>
+  test:()=>`<p>5秒だけ録音して、実際に「ミーティング録音」フォルダへ保存してみます。本番と同じ操作の練習です。</p>
+    <div class="info"><ol class="sub"><li>共有画面で <b>OneDrive</b> を押す</li><li><b>ミーティング録音</b> フォルダを選ぶ</li><li>右上の <b>✓（アップロード）</b> を押す</li></ol></div>
     <p class="small">テストのファイルは名前に「テスト」と付きます。あとでOneDriveから消してかまいません。</p>
     <button class="btn r big mt" data-act="test">テスト録音を始める</button>`};
 function showStep(k){stepK=k;const i=STEPS.findIndex(s=>s.k===k);
@@ -419,31 +425,30 @@ $('#stopBtn').onclick=()=>stopRec();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(R){lockScreen();R.ctx.resume().catch(()=>{})}autoCheck().then(()=>{if(cur==='s-check')render['s-check']()});refreshHome()}});
 
 /* ---------- ファイル名と共有（OneDriveへ） ---------- */
-const fmtName=t=>{const d=new Date(t);return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())};
+const fmtName=t=>{const d=new Date(t);return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())};
 const cleanSite=s=>String(s||'').replace(/[\\/:*?"<>|#%\u0000-\u001f]/g,'').replace(/\s+/g,'').slice(0,30);
 const fileName=r=>(r.test?'テスト_':'')+fmtName(r.id)+(r.site?'_'+cleanSite(r.site):'')+'.'+(r.ext||'mp3');
 const label=r=>{const d=new Date(r.id);return (d.getMonth()+1)+'/'+d.getDate()+' '+z(d.getHours())+':'+z(d.getMinutes())+(r.site?' '+r.site:'')+(r.test?'（テスト）':'')};
-const fileCache=new Map();
-async function fileOf(r){const n=fileName(r),k=r.id+'|'+n;if(fileCache.has(k))return fileCache.get(k);
-  const parts=await getParts(r.id);const f=new File(parts.map(p=>p.data),n,{type:r.mime||'audio/mpeg'});fileCache.set(k,f);return f}
-async function shareRecs(recs){
-  const files=[];for(const r of recs)files.push(await fileOf(r));
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files})){
-    try{await navigator.share({files});return 'ok'}
-    catch(e){if(e&&e.name==='AbortError')return 'cancel';if(e&&e.name==='NotAllowedError')return 'again';return 'fail'}
-  }
-  for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
-  return 'download';
-}
-let pending=null; // {ids, from, test}
-async function doShare(ids,from,msgEl){
-  const recs=(await Promise.all(ids.map(getRec))).filter(Boolean);if(!recs.length)return;
-  const res=await shareRecs(recs);
-  const show=t=>{if(msgEl){msgEl.textContent=t;msgEl.hidden=!t}};
-  if(res==='cancel'){show('共有画面が閉じられました。もう一度「OneDriveに保存」を押してください。');return}
-  if(res==='again'){show('もう一度「OneDriveに保存」を押してください。');return}
-  if(res==='fail'){show('共有画面を開けませんでした。もう一度押してください。続くときは担当者に連絡してください。');return}
-  show('');pending={ids,from,test:recs.some(r=>r.test),dl:res==='download'};go('s-confirm');
+const fileCache=new Map(),recMeta=new Map();
+const fkey=r=>r.id+'|'+fileName(r);
+async function fileOf(r){recMeta.set(r.id,r);const k=fkey(r);if(fileCache.has(k))return fileCache.get(k);
+  const parts=await getParts(r.id);const f=new File(parts.map(p=>p.data),fileName(r),{type:r.mime||'audio/mpeg'});fileCache.set(k,f);return f}
+function download(files){for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}}
+let pending=null,failCount=0; // pending: {ids, from, test, dl}
+// 押した直後に共有画面を開く（あいだに読み込みをはさむとスマホが共有画面を出してくれないため、ファイルは先に用意しておく）
+function doShare(ids,from,msgEl,btn){
+  const show=t=>{if(msgEl){msgEl.textContent=t;msgEl.hidden=!t}if(btn&&t){btn.classList.remove('pulse');void btn.offsetWidth;btn.classList.add('pulse');btn.scrollIntoView({block:'center',behavior:'smooth'})}};
+  const recs=ids.map(id=>recMeta.get(id)).filter(Boolean);
+  const files=recs.map(r=>fileCache.get(fkey(r)));
+  if(!recs.length||files.some(f=>!f)){recs.forEach(r=>fileOf(r).catch(()=>{}));show('録音を準備しています。2〜3秒待ってから、光っている青いボタンをもう一度押してください。');return}
+  const done=dl=>{show('');failCount=0;if(btn)btn.classList.remove('pulse');pending={ids,from,test:recs.some(r=>r.test),dl};go('s-confirm')};
+  if(!(navigator.share&&navigator.canShare&&navigator.canShare({files}))){download(files);done(true);return}
+  navigator.share({files}).then(()=>done(false),e=>{
+    const n=e&&e.name;
+    if(n==='AbortError'){show('共有画面が閉じられました。保存するときは、光っている青いボタンをもう一度押してください。');return}
+    if(++failCount>=2){download(files);done(true);return}
+    show('共有画面が開きませんでした。光っている青いボタンをもう一度押してください。');
+  });
 }
 
 /* 録音が終わったあと */
@@ -456,14 +461,13 @@ render['s-after']=async()=>{const r=await getRec(afterId);if(!r){go('s-home');re
   $('#afName').textContent=fileName(r).replace(/\.\w+$/,'');
   $('#afDur').textContent='長さ '+jdur(r.dur||0);
   $('#afLater').textContent=r.test?'準備の一覧に戻る':'あとで保存する';
-  $('#afMsg').hidden=true;
+  $('#afMsg').hidden=true;failCount=0;$('#afShare').classList.remove('pulse');
   $('#sites').innerHTML=ls.get('sites',[]).map(s=>'<option value="'+esc(s)+'">').join('');
   fileOf(r).catch(()=>{});
 };
-$('#afSite').oninput=async()=>{const site=$('#afSite').value.trim();const r=await updRec(afterId,{site});if(r){$('#afName').textContent=fileName(r).replace(/\.\w+$/,'');fileOf(r).catch(()=>{})}};
-$('#afShare').onclick=async()=>{const site=$('#afSite').value.trim();
-  if(site){const s=ls.get('sites',[]).filter(x=>x!==site);s.unshift(site);ls.set('sites',s.slice(0,10))}
-  doShare([afterId],'s-after',$('#afMsg'))};
+$('#afSite').oninput=async()=>{const site=$('#afSite').value.trim();const m=recMeta.get(afterId);if(m)m.site=site;$('#afName').textContent=m?fileName(m).replace(/\.\w+$/,''):'';const r=await updRec(afterId,{site});if(r){$('#afName').textContent=fileName(r).replace(/\.\w+$/,'');fileOf(r).catch(()=>{})}};
+$('#afShare').onclick=()=>{doShare([afterId],'s-after',$('#afMsg'),$('#afShare'));const site=$('#afSite').value.trim();
+  if(site){const s=ls.get('sites',[]).filter(x=>x!==site);s.unshift(site);ls.set('sites',s.slice(0,10))}};
 $('#afLater').onclick=async()=>{const r=await getRec(afterId);if(r&&r.test){await delRec(r.id);showStep('test')}else go('s-home')};
 
 /* 保存できたかの確認 */
@@ -478,7 +482,7 @@ $('#cfYes').onclick=async()=>{const p=pending;pending=null;if(!p){go('s-home');r
   if(p.test){mark('test');nextStep();return}
   go(p.from==='s-list'?'s-list':'s-home');
 };
-$('#cfNo').onclick=()=>{const p=pending;pending=null;if(p&&p.from==='s-after'){afterId=p.ids[0];go('s-after');$('#afMsg').textContent='もう一度「OneDriveに保存」を押してください。うまくいかないときは「会議録音」フォルダが出てくるか確かめてください。';$('#afMsg').hidden=false}else go('s-list')};
+$('#cfNo').onclick=()=>{const p=pending;pending=null;if(p&&p.from==='s-after'){afterId=p.ids[0];go('s-after');$('#afMsg').textContent='光っている青い「OneDriveに保存」ボタンをもう一度押してください。';$('#afMsg').hidden=false;$('#afShare').classList.add('pulse')}else go('s-list')};
 
 /* ---------- ホーム ---------- */
 async function refreshHome(){
@@ -493,7 +497,7 @@ render['s-home']=()=>refreshHome();
 let audio=null,playing=null;
 function stopPlay(){if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio=null}playing=null}
 render['s-list']=async()=>{
-  stopPlay();$('#lsMsg').hidden=true;
+  stopPlay();$('#lsMsg').hidden=true;failCount=0;recMeta.clear();
   const recs=(await allRecs()).filter(r=>!r.recording).sort((a,b)=>b.id-a.id);const keep=ls.get('keep',0);
   $('#lsItems').innerHTML=recs.map(r=>'<div class="item"><div class="nm">'+esc(label(r))+'<small>'+jdur(r.dur||0)+(r.recovered?'・途中で閉じた録音':'')+'</small></div>'+
     (r.saved?'<span class="badge y">保存済</span>':'<span class="badge n">未保存</span>')+
@@ -507,12 +511,12 @@ $('#lsItems').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b
   if(a==='p'){if(playing===id){stopPlay();b.textContent='▶ 再生';return}stopPlay();$$('#lsItems [data-a=p]').forEach(x=>x.textContent='▶ 再生');
     const r=await getRec(id);if(!r)return;audio=new Audio(URL.createObjectURL(await fileOf(r)));playing=id;b.textContent='■ 止める';
     audio.onended=()=>{stopPlay();b.textContent='▶ 再生'};audio.play().catch(()=>{stopPlay();b.textContent='▶ 再生'})}
-  else if(a==='s'){doShare([id],'s-list',$('#lsMsg'))}
+  else if(a==='s'){doShare([id],'s-list',$('#lsMsg'),b)}
   else if(a==='d'){
     if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='もう一度押すと削除';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='削除'}},3000);return}
     stopPlay();await delRec(id);render['s-list']()}
 };
-$('#lsShareAll').onclick=async()=>{const ids=(await allRecs()).filter(r=>!r.saved&&!r.recording).map(r=>r.id);doShare(ids,'s-list',$('#lsMsg'))};
+$('#lsShareAll').onclick=()=>{const ids=[...recMeta.values()].filter(r=>!r.saved&&!r.recording).map(r=>r.id);doShare(ids,'s-list',$('#lsMsg'),$('#lsShareAll'))};
 
 /* ---------- メニュー・手順書 ---------- */
 render['s-menu']=()=>{$('#setMax').value=ls.get('max',120);$('#setKeep').value=ls.get('keep',0);$('#ver').textContent='バージョン '+VERSION};
