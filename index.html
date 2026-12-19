@@ -90,6 +90,7 @@ details summary{cursor:pointer}
 <section class="scr" id="s-check" hidden>
   <h1>はじめに準備をします</h1>
   <p class="small">全部で5つ。5分ほどで終わります。終わった項目には緑のチェックが付きます。</p>
+<div class="warn inapp" hidden><b>アプリの中のブラウザで開いています。</b>このままだとOneDriveに保存できません。下のボタンでChromeで開き直してください。<a class="btn b chromeBtn" style="margin-top:8px">Chromeで開き直す</a></div>
   <div class="prog"><div id="ckProg"></div></div>
   <div id="ckList" style="display:flex;flex-direction:column;gap:8px"></div>
   <button class="btn r big mt" id="ckGo">続ける</button>
@@ -118,6 +119,7 @@ details summary{cursor:pointer}
 <!-- 録音画面（ホーム） -->
 <section class="scr" id="s-home" hidden>
   <div class="top"><h1>ミーティング録音</h1><button class="link" data-go="s-menu">メニュー</button></div>
+<div class="warn inapp" hidden><b>アプリの中のブラウザで開いています。</b>このままだとOneDriveに保存できません。下のボタンでChromeで開き直してください。<a class="btn b chromeBtn" style="margin-top:8px">Chromeで開き直す</a></div>
   <div id="homeSetup" class="warn" hidden>最初の準備がまだ終わっていません。<br><button class="link" data-go="s-check" style="color:var(--redink)">準備を続ける</button></div>
   <div id="homeUnsaved" class="warn" hidden></div>
   <div id="msg" class="warn" role="alert"></div>
@@ -164,7 +166,11 @@ details summary{cursor:pointer}
 <section class="scr" id="s-confirm" hidden>
   <h1>保存できましたか？</h1>
   <p>OneDriveアプリに「アップロード完了」と出ているか、ミーティング録音フォルダにファイルがあれば保存できています。</p>
-  <div id="cfDl" class="info" hidden>この端末では共有画面が使えないため、録音をダウンロードしました。OneDriveアプリ（またはブラウザのOneDrive）の「＋」→「アップロード」から、<b>ミーティング録音</b> フォルダに入れてください。</div>
+  <div id="cfDl" class="info" hidden><b>共有画面が使えなかったので、録音をスマホの「ダウンロード」に保存しました。</b>
+    <p style="margin-top:6px">OneDriveには、次の手順で入れてください。</p>
+    <ol class="sub"><li>OneDriveアプリで <b>ミーティング録音</b> フォルダを開く</li><li>右下の <b>「＋」</b> →「<b>アップロード</b>」を押す</li><li>「ダウンロード」の中の、ファイル名 <b id="cfName"></b> を選ぶ</li></ol>
+    <p class="small" id="cfWhy"></p>
+    <a class="btn o chromeBtn inappBtn" hidden style="margin-top:8px">次からはChromeで開く</a></div>
   <button class="btn b big" id="cfYes">はい、保存できた</button>
   <button class="btn o" id="cfNo">いいえ、もう一度やる</button>
   <div class="ok mt" id="cfNote"></div>
@@ -255,6 +261,8 @@ const mmss=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60
 const jdur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+'時間':'')+(h||m?m+'分':'')+z(x)+'秒'};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ua=navigator.userAgent;
+const inApp=/Android/.test(ua)&&(/; wv\)/.test(ua)||/Line\/|FBAN|FBAV|Instagram/.test(ua));
+const CHROME_URL='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end';
 const isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 
@@ -438,20 +446,20 @@ const fkey=r=>r.id+'|'+fileName(r);
 async function fileOf(r){recMeta.set(r.id,r);const k=fkey(r);if(fileCache.has(k))return fileCache.get(k);
   const parts=await getParts(r.id);const f=new File(parts.map(p=>p.data),fileName(r),{type:r.mime||'audio/mpeg'});fileCache.set(k,f);return f}
 function download(files){for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}}
-let pending=null,failCount=0; // pending: {ids, from, test, dl}
+let pending=null,failCount=0,lastWhy=''; // pending: {ids, from, test, dl}
 // 押した直後に共有画面を開く（あいだに読み込みをはさむとスマホが共有画面を出してくれないため、ファイルは先に用意しておく）
 function doShare(ids,from,msgEl,btn){
   const show=t=>{if(msgEl){msgEl.textContent=t;msgEl.hidden=!t}if(btn&&t){btn.classList.remove('pulse');void btn.offsetWidth;btn.classList.add('pulse');btn.scrollIntoView({block:'center',behavior:'smooth'})}};
   const recs=ids.map(id=>recMeta.get(id)).filter(Boolean);
   const files=recs.map(r=>fileCache.get(fkey(r)));
   if(!recs.length||files.some(f=>!f)){recs.forEach(r=>fileOf(r).catch(()=>{}));show('録音を準備しています。2〜3秒待ってから、光っている青いボタンをもう一度押してください。');return}
-  const done=dl=>{show('');failCount=0;if(btn)btn.classList.remove('pulse');pending={ids,from,test:recs.some(r=>r.test),dl};go('s-confirm')};
-  if(!(navigator.share&&navigator.canShare&&navigator.canShare({files}))){download(files);done(true);return}
+  const done=dl=>{show('');failCount=0;if(btn)btn.classList.remove('pulse');pending={ids,from,test:recs.some(r=>r.test),dl,names:files.map(f=>f.name)};go('s-confirm')};
+  if(!(navigator.share&&navigator.canShare&&navigator.canShare({files}))){lastWhy=navigator.share?'canShare':'noShare';download(files);done(true);return}
   navigator.share({files}).then(()=>done(false),e=>{
     const n=e&&e.name;
     if(n==='AbortError'){show('共有画面が閉じられました。保存するときは、光っている青いボタンをもう一度押してください。');return}
-    if(++failCount>=2){download(files);done(true);return}
-    show('共有画面が開きませんでした。光っている青いボタンをもう一度押してください。');
+    lastWhy=n||'error';if(++failCount>=2){download(files);done(true);return}
+    show(inApp?'アプリの中のブラウザでは共有画面が開けません。Chromeで開き直すか、もう一度押すとダウンロードに切り替えます。':'共有画面が開きませんでした。光っている青いボタンをもう一度押してください。');
   });
 }
 
@@ -476,7 +484,7 @@ $('#afLater').onclick=async()=>{const r=await getRec(afterId);if(r&&r.test){awai
 
 /* 保存できたかの確認 */
 render['s-confirm']=()=>{if(!pending){go('s-home');return}const keep=ls.get('keep',0);
-  $('#cfDl').hidden=!pending.dl;
+  $('#cfDl').hidden=!pending.dl;if(pending.dl){$('#cfName').textContent=(pending.names||[]).join('、');$('#cfWhy').textContent='（理由の記録：'+lastWhy+(inApp?'・アプリ内ブラウザ':'')+'）'}
   $('#cfNote').textContent=pending.test?'「はい」を押すと、テストは終わりです。スマホに残ったテスト録音は消します。':
     keep?'「はい」を押した録音は、'+keep+'日後にスマホから自動で消えます（落とした時のため）。':'「はい」を押すと、スマホに残った録音を消します（落とした時のため）。';
 };
@@ -552,6 +560,7 @@ async function startup(){
   const rec=(await allRecs()).filter(r=>r.recovered&&!r.saved&&!r.seen);
   if(rec.length){const r=rec[0];await updRec(r.id,{seen:true});openAfter(r.id)}
 }
+$$('.chromeBtn').forEach(a=>a.href=CHROME_URL);$$('.inapp,.inappBtn').forEach(e=>e.hidden=!inApp);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 startup();
 })();
