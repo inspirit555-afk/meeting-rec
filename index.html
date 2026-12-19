@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ミーティング録音">
 <style>
-:root{color-scheme:light;--red:#1a4fa0;--redsoft:#fff4e5;--redink:#7a4300;--blue:#0b63c5;--green:#1f9d55;--greensoft:#e7f6ec;--greenink:#11592f;--ink:#1b1b1b;--sub:#5b5b5b;--line:#e4e4e4;--card:#f4f4f2;--warnbg:#fff4e5}
+:root{color-scheme:light;--red:#1a4fa0;--redsoft:#e8f1fc;--redink:#0d3466;--blue:#0b63c5;--green:#1f9d55;--greensoft:#e7f6ec;--greenink:#11592f;--ink:#1b1b1b;--sub:#5b5b5b;--line:#e4e4e4;--card:#f4f4f2;--warnbg:#e8f1fc}
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff;color:var(--ink);-webkit-tap-highlight-color:transparent}
 body{font:17px/1.6 system-ui,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -28,18 +28,18 @@ p{margin:0}
 .btn.r{background:var(--red);color:#fff}.btn.b{background:var(--blue);color:#fff}.btn.o{background:#fff;border:2px solid #c8c8c8}
 .btn.big{padding:22px 10px;font-size:20px}
 .btn:disabled{opacity:.45}
-.btn:focus-visible,.link:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f0a020;outline-offset:2px}
+.btn:focus-visible,.link:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #0b63c5;outline-offset:2px}
 .link{background:none;border:0;padding:8px 0;font:inherit;font-size:16px;color:var(--blue);text-decoration:underline;cursor:pointer;text-align:left}
 .mt{margin-top:auto}
-.warn{background:var(--redsoft);color:var(--redink);border-left:6px solid #f0a020;border-radius:12px;padding:12px;font-weight:500}
+.warn{background:var(--redsoft);color:var(--redink);border-left:6px solid #0b63c5;border-radius:12px;padding:12px;font-weight:500}
 .ok{background:var(--greensoft);color:var(--greenink);border-radius:12px;padding:12px;font-weight:500}
 .info{background:var(--card);border-radius:12px;padding:12px}
 .prog{height:8px;border-radius:9px;background:#eee}.prog div{height:100%;border-radius:9px;background:var(--red);transition:width .3s}
 .ck{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:var(--card);border:0;font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer}
 .ck i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #bbb;font-style:normal;font-size:15px;display:grid;place-items:center;color:#fff}
 .ck.done i{background:var(--green);border-color:var(--green)}
-.ck.now{background:var(--warnbg);outline:2px solid #f0a020}
-.ck.now i{border-color:#f0a020}
+.ck.now{background:var(--warnbg);outline:2px solid #0b63c5}
+.ck.now i{border-color:#0b63c5}
 .ck small{display:block;color:var(--sub);font-size:13px}
 ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
 .field{display:block}
@@ -81,7 +81,7 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
 .co{margin-top:4px;letter-spacing:.05em}
 details summary{cursor:pointer}
 @keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(11,99,197,.6)}50%{box-shadow:0 0 0 10px rgba(11,99,197,0)}}
-.pulse{animation:pl 1.2s infinite;outline:4px solid #ffd166;outline-offset:2px}
+.pulse{animation:pl 1.2s infinite;outline:4px solid #0b63c5;outline-offset:2px}
 </style>
 </head>
 <body>
