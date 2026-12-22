@@ -78,6 +78,10 @@ ol.sub{margin:0;padding-left:1.4em}ol.sub li{margin-bottom:8px}
 .card3 h3{color:var(--red);margin-top:0}
 .card3 ol{font-size:19px;font-weight:500}
 #msg:empty{display:none}
+.alertbox[hidden]{display:none}
+.alertbox{background:#0d3466;color:#fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.alertbox b{font-size:19px}
+.alertbox .btn.b{background:#fff;color:#0d3466}
 .co{margin-top:4px;letter-spacing:.05em}
 details summary{cursor:pointer}
 @keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(11,99,197,.6)}50%{box-shadow:0 0 0 10px rgba(11,99,197,0)}}
@@ -136,6 +140,12 @@ details summary{cursor:pointer}
   <div class="meter" id="meter" aria-hidden="true"></div>
   <p class="small center" id="recNote">画面はつけたままにしておきます。<br>スマホは机の上に置いてください。<br>ほかのアプリは開かないでください。</p>
   <p class="small center" id="recMax"></p>
+  <div id="recAlert" class="alertbox" role="alert" hidden>
+    <b id="raTitle">録音が止まっているかもしれません</b>
+    <p id="raText"></p>
+    <button class="btn b" id="raBtn" hidden>録音を続ける</button>
+  </div>
+  <p class="small center" id="recGapNote" hidden></p>
   <button class="stopbtn mt" id="stopBtn" aria-label="停止"><div></div></button>
   <p class="center" style="font-weight:700;font-size:20px;margin-bottom:10px">停止</p>
 </section>
@@ -143,6 +153,7 @@ details summary{cursor:pointer}
 <!-- 録音が終わったあと -->
 <section class="scr" id="s-after" hidden>
   <h1 id="afTitle">録音が終わりました</h1>
+  <div id="afGaps" class="warn" hidden></div>
   <div id="afRecovered" class="warn" hidden>前回、録音の途中でアプリが閉じました。そこまでの録音を残してあります。</div>
   <div class="nameBox"><span>保存するときの名前（自動）</span><div id="afName"></div></div>
   <label class="field" id="afSiteWrap"><span>現場名（なくてもOK）</span><input id="afSite" list="sites" maxlength="30" placeholder="例：A棟 定例" autocomplete="off"></label>
@@ -217,6 +228,7 @@ details summary{cursor:pointer}
       <ol>
         <li>ホーム画面の「ミーティング録音」を開く</li>
         <li>青い丸の「録音開始」を押す。スマホは机に置く</li>
+        <li>録音中に電話に出たら、終わったあとアプリに戻る（自動で再開します）</li>
         <li>終わったら黒い「停止」を押す</li>
         <li>青い「OneDriveに保存」を押す</li>
         <li>OneDrive → ミーティング録音 → ✓ を押す</li>
@@ -254,7 +266,7 @@ details summary{cursor:pointer}
 <script>
 (()=>{
 'use strict';
-const VERSION='2026-12-22';
+const VERSION='2026-12-22b';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ls={get(k,d){try{const v=localStorage.getItem('kr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kr_'+k,JSON.stringify(v))}catch(e){}}};
 const z=n=>String(n).padStart(2,'0');
@@ -394,9 +406,9 @@ async function startRec({test=false}={}){
   if(rate>24000){f=rate%16000===0?rate/16000:rate%22050===0?rate/22050:2}
   let out=rate/f;if(!MP3RATES.includes(out)){f=1;out=rate}
   const r={ctx,stream,test,f,out,enc:new lamejs.Mp3Encoder(1,out,32),acc:0,cnt:0,pend:[],pendN:0,seq:0,bytes:0,peak:0,
-    id:Date.now(),max:test?5:ls.get('max',120)*60,lastFlush:Date.now(),lastDur:0};
-  r.src=ctx.createMediaStreamSource(stream);
-  const onPcm=d=>{if(R!==r)return;let pk=0;const o=new Int16Array(Math.ceil(d.length/f)+1);let n=0;
+    id:Date.now(),max:test?5:ls.get('max',120)*60,lastFlush:Date.now(),lastDur:0,lastPcm:performance.now(),inGap:false,gapStart:0,gaps:[],hiddenAt:0};
+  r.src=ctx.createMediaStreamSource(stream);watchTrack(r);
+  const onPcm=d=>{if(R!==r)return;r.lastPcm=performance.now();let pk=0;const o=new Int16Array(Math.ceil(d.length/f)+1);let n=0;
     for(let k=0;k<d.length;k++){const v=d[k];const a=v<0?-v:v;if(a>pk)pk=a;r.acc+=v;if(++r.cnt===f){let s=r.acc/f;s=s<-1?-1:s>1?1:s;o[n++]=s<0?s*32768:s*32767;r.acc=0;r.cnt=0}}
     if(pk>r.peak)r.peak=pk;
     const m=r.enc.encodeBuffer(o.subarray(0,n));if(m.length){r.pend.push(new Uint8Array(m.buffer,m.byteOffset,m.length).slice());r.pendN+=m.length}};
@@ -414,14 +426,38 @@ async function startRec({test=false}={}){
   $('#recLabel').textContent=test?'テスト録音中（5秒）':'録音中';
   $('#recNote').hidden=test;const mx=Math.round(r.max/60),mh=Math.floor(mx/60),mm=mx%60;$('#recMax').textContent=test?'':'いちばん長くて '+(mh?mh+'時間':'')+(mm?mm+'分':'')+' で自動で止まります';
   $('#stopBtn').hidden=test;$('#stopBtn').nextElementSibling.hidden=test;
+  $('#recAlert').hidden=true;$('#recGapNote').hidden=true;
   go('s-rec');
   r.tm=setInterval(()=>tick(r),250);
 }
+/* 録音が途切れていないかの見張り（電話・アプリの切り替え・画面が消えたときなど） */
+function watchTrack(r){const t=r.stream.getAudioTracks()[0];if(!t)return;
+  t.onended=()=>{if(R===r){checkGap(r);reattach(r)}};t.onmute=()=>{if(R===r)checkGap(r)};t.onunmute=()=>{if(R===r)checkGap(r)}}
+const trackBad=r=>{const t=r.stream.getAudioTracks()[0];return !t||t.readyState==='ended'||t.muted};
+function checkGap(r){
+  const now=performance.now(),silent=now-r.lastPcm>2000,bad=silent||trackBad(r)||r.ctx.state!=='running';
+  if(bad&&!r.inGap){r.inGap=true;r.gapStart=Math.min(r.lastPcm,now);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+  else if(!bad&&r.inGap){r.inGap=false;const g=(now-r.gapStart)/1000;if(g>=1)r.gaps.push(g)}
+  const ended=trackBad(r)&&r.stream.getAudioTracks()[0]&&r.stream.getAudioTracks()[0].readyState==='ended';
+  $('#recAlert').hidden=!r.inGap;
+  if(r.inGap){$('#raText').textContent=ended?'電話などでマイクが止まりました。下のボタンを押すと、同じ録音の続きとして再開します。':
+    'いま音が録れていません。電話やほかのアプリを閉じて、この画面に戻ってください。戻ると自動で再開します。';$('#raBtn').hidden=!ended}
+  const tot=r.gaps.reduce((a,b)=>a+b,0);
+  $('#recGapNote').hidden=!r.gaps.length;$('#recGapNote').textContent=r.gaps.length?'途中で '+r.gaps.length+'回、合計 約'+Math.round(tot)+'秒 録れていない時間がありました':'';
+}
+async function reattach(r){if(r.reattaching||R!==r||document.hidden)return;r.reattaching=true;
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
+    if(R!==r){st.getTracks().forEach(t=>t.stop());return}
+    const oldSrc=r.src;r.stream.getTracks().forEach(t=>t.stop());
+    r.stream=st;r.src=r.ctx.createMediaStreamSource(st);r.src.connect(r.node);try{oldSrc.disconnect()}catch(e){}watchTrack(r);await r.ctx.resume().catch(()=>{});
+  }catch(e){}finally{r.reattaching=false;checkGap(r)}}
+$('#raBtn').onclick=()=>{if(R)reattach(R)};
 const bars=[];for(let i=0;i<15;i++){const s=document.createElement('span');$('#meter').appendChild(s);bars.push(s)}
 async function flush(r){if(!r.pendN)return;const a=new Uint8Array(r.pendN);let o=0;for(const p of r.pend){a.set(p,o);o+=p.length}r.pend=[];r.pendN=0;r.bytes+=a.length;await putPart(r.id,r.seq++,a.buffer)}
 function tick(r){if(R!==r)return;const s=(performance.now()-r.start)/1000;
   $('#recTime').textContent=r.test?String(Math.max(0,Math.ceil(r.max-s))):mmss(s);
   const lv=Math.min(1,Math.sqrt(r.peak)*1.3);r.peak=0;bars.forEach((b,i)=>{const w=1-Math.abs(i-7)/9;b.style.height=Math.max(6,lv*w*(0.6+Math.random()*0.4)*68)+'px'});
+  checkGap(r);
   if(Date.now()-r.lastFlush>2000){r.lastFlush=Date.now();flush(r).catch(()=>{});if(s-r.lastDur>5){r.lastDur=s;updRec(r.id,{dur:s}).catch(()=>{})}}
   if(s>=r.max)stopRec();}
 async function stopRec(){
@@ -433,12 +469,13 @@ async function stopRec(){
   const m=r.enc.flush();if(m.length){r.pend.push(new Uint8Array(m.buffer,m.byteOffset,m.length).slice());r.pendN+=m.length}
   try{await flush(r)}catch(e){}
   if(!r.bytes){await delRec(r.id);say('録音できませんでした。もう一度押してください。');go('s-home');return}
-  await updRec(r.id,{recording:false,dur});
+  if(r.inGap){const g=(performance.now()-r.gapStart)/1000;if(g>=1)r.gaps.push(g)}
+  await updRec(r.id,{recording:false,dur,gapCount:r.gaps.length,gapSec:Math.round(r.gaps.reduce((a,b)=>a+b,0))});
   openAfter(r.id);
 }
 $('#recBtn').onclick=()=>startRec();
 $('#stopBtn').onclick=()=>stopRec();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(R){lockScreen();R.ctx.resume().catch(()=>{})}autoCheck().then(()=>{if(cur==='s-check')render['s-check']()});refreshHome()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(R){lockScreen();R.ctx.resume().catch(()=>{});const r=R;checkGap(r);if(trackBad(r)&&r.stream.getAudioTracks()[0]&&r.stream.getAudioTracks()[0].readyState==='ended')reattach(r)}autoCheck().then(()=>{if(cur==='s-check')render['s-check']()});refreshHome()}});
 
 /* ---------- ファイル名と共有（OneDriveへ） ---------- */
 const fmtName=t=>{const d=new Date(t);return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())};
@@ -473,6 +510,7 @@ async function openAfter(id){afterId=id;go('s-after')}
 render['s-after']=async()=>{const r=await getRec(afterId);if(!r){go('s-home');return}
   $('#afTitle').textContent=r.test?'テスト録音ができました':'録音が終わりました';
   $('#afRecovered').hidden=!r.recovered;
+  $('#afGaps').hidden=!r.gapCount;$('#afGaps').textContent=r.gapCount?'録音の途中で '+r.gapCount+'回、合計 約'+r.gapSec+'秒、音が録れていない時間がありました（電話やアプリの切り替えなど）。録れた部分は保存できます。':'';
   $('#afSiteWrap').hidden=r.test;$('#afSite').value=r.site||'';
   $('#afName').textContent=fileName(r).replace(/\.\w+$/,'');
   $('#afDur').textContent='長さ '+jdur(r.dur||0);
@@ -515,7 +553,7 @@ function stopPlay(){if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio
 render['s-list']=async()=>{
   stopPlay();$('#lsMsg').hidden=true;failCount=0;recMeta.clear();
   const recs=(await allRecs()).filter(r=>!r.recording).sort((a,b)=>b.id-a.id);const keep=ls.get('keep',0);
-  $('#lsItems').innerHTML=recs.map(r=>'<div class="item"><div class="nm">'+esc(label(r))+'<small>'+jdur(r.dur||0)+(r.recovered?'・途中で閉じた録音':'')+'</small></div>'+
+  $('#lsItems').innerHTML=recs.map(r=>'<div class="item"><div class="nm">'+esc(label(r))+'<small>'+jdur(r.dur||0)+(r.recovered?'・途中で閉じた録音':'')+(r.gapCount?'・途切れ'+r.gapCount+'回':'')+'</small></div>'+
     (r.saved?'<span class="badge y">保存済</span>':'<span class="badge n">未保存</span>')+
     '<div class="acts"><button data-a="p" data-id="'+r.id+'">▶ 再生</button>'+(r.saved?'':'<button class="b" data-a="s" data-id="'+r.id+'">保存</button>')+'<button data-a="d" data-id="'+r.id+'">削除</button></div></div>').join('')||
     '<p class="small">録音はまだありません。</p>';
