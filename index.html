@@ -169,6 +169,7 @@ details summary{cursor:pointer}
   <div id="cfDl" class="info" hidden><b>共有画面が使えなかったので、録音をスマホの「ダウンロード」に保存しました。</b>
     <p style="margin-top:6px">OneDriveには、次の手順で入れてください。</p>
     <ol class="sub"><li>OneDriveアプリで <b>ミーティング録音</b> フォルダを開く</li><li>右下の <b>「＋」</b> →「<b>アップロード</b>」を押す</li><li>「ダウンロード」の中の、ファイル名 <b id="cfName"></b> を選ぶ</li></ol>
+    <p class="small" style="margin-top:6px"><b>OneDriveに入れたら、「ダウンロード」に残ったファイルは消してください。</b>（スマホを落としたときのため）</p>
     <p class="small" id="cfWhy"></p>
     <a class="btn o chromeBtn inappBtn" hidden style="margin-top:8px">次からはChromeで開く</a></div>
   <button class="btn b big" id="cfYes">はい、保存できた</button>
@@ -221,7 +222,7 @@ details summary{cursor:pointer}
         <li>OneDrive → ミーティング録音 → ✓ を押す</li>
         <li>アプリに戻って「はい、保存できた」を押す</li>
       </ol>
-      <p class="small">保存を忘れても、次に開いたときオレンジの帯でお知らせします。LINEやメールには送らないでください。</p>
+      <p class="small">保存を忘れても、次に開いたとき画面の上にお知らせが出ます。LINEやメールには送らないでください。</p>
     </div>
   </div>
 
@@ -253,7 +254,7 @@ details summary{cursor:pointer}
 <script>
 (()=>{
 'use strict';
-const VERSION='2026-12-19';
+const VERSION='2026-12-22';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ls={get(k,d){try{const v=localStorage.getItem('kr_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kr_'+k,JSON.stringify(v))}catch(e){}}};
 const z=n=>String(n).padStart(2,'0');
@@ -263,6 +264,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ua=navigator.userAgent;
 const inApp=/Android/.test(ua)&&(/; wv\)/.test(ua)||/Line\/|FBAN|FBAV|Instagram/.test(ua));
 const CHROME_URL='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end';
+const isSamsung=/SamsungBrowser/.test(ua);
 const isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 
@@ -291,6 +293,7 @@ addEventListener('popstate',()=>{
   if(R){history.pushState({inner:1},'');return}
   if(cur==='s-step'){go('s-check');return}
   if(cur==='s-guide'){go('s-menu');return}
+  if(cur==='s-after'&&afterId){const id=afterId;getRec(id).then(r=>{if(r&&r.test)delRec(id)}).catch(()=>{})}
   go('s-home');
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go)}});
@@ -337,6 +340,7 @@ const stepHTML={
   home:()=>standalone()?`<div class="ok">ホーム画面から開いています。この項目は終わっています。</div><button class="btn r big mt" data-act="done">次へ</button>`:
     `<p>ホーム画面に追加すると、次からはアイコンを押すだけでこのアプリが開きます。</p>
     ${installEvt?`<button class="btn r big" data-act="install">ホーム画面に追加する</button><p class="small">出てきた画面で「インストール」または「追加」を押してください。</p>`:
+     isSamsung?`<div class="info"><ol class="sub"><li>画面下の <b>「≡」</b>（横線3本）を押す</li><li><b>「ページを追加」</b>（または「現在のページを追加」）を押す</li><li><b>「ホーム画面」</b>を選ぶ</li></ol></div>`:
      isIOS?`<div class="info"><ol class="sub"><li>画面下の <b>共有ボタン</b>（四角から上向きの矢印）を押す</li><li><b>「ホーム画面に追加」</b>を押す</li><li>右上の <b>「追加」</b>を押す</li></ol></div><p class="small">Safariで開いているときだけできます。追加したら、ホーム画面の「ミーティング録音」から開き直してください。</p>`:
      `<div class="info"><ol class="sub"><li>画面右上の <b>「⋮」</b>（点が縦に3つ）を押す</li><li><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押す</li><li><b>「インストール」</b>（または「追加」）を押す</li></ol></div>`}
     <button class="btn o mt" data-act="done">追加した</button>`,
@@ -389,7 +393,7 @@ async function startRec({test=false}={}){
   const rate=ctx.sampleRate;let f=1;
   if(rate>24000){f=rate%16000===0?rate/16000:rate%22050===0?rate/22050:2}
   let out=rate/f;if(!MP3RATES.includes(out)){f=1;out=rate}
-  const r={ctx,stream,test,f,out,enc:new lamejs.Mp3Encoder(1,out,out<=24000?32:64),acc:0,cnt:0,pend:[],pendN:0,seq:0,bytes:0,peak:0,
+  const r={ctx,stream,test,f,out,enc:new lamejs.Mp3Encoder(1,out,32),acc:0,cnt:0,pend:[],pendN:0,seq:0,bytes:0,peak:0,
     id:Date.now(),max:test?5:ls.get('max',120)*60,lastFlush:Date.now(),lastDur:0};
   r.src=ctx.createMediaStreamSource(stream);
   const onPcm=d=>{if(R!==r)return;let pk=0;const o=new Int16Array(Math.ceil(d.length/f)+1);let n=0;
@@ -408,7 +412,7 @@ async function startRec({test=false}={}){
   lockScreen();
   r.start=performance.now();
   $('#recLabel').textContent=test?'テスト録音中（5秒）':'録音中';
-  $('#recNote').hidden=test;$('#recMax').textContent=test?'':'いちばん長くて '+jdur(r.max).replace(/00秒$/,'')+' で自動で止まります';
+  $('#recNote').hidden=test;const mx=Math.round(r.max/60),mh=Math.floor(mx/60),mm=mx%60;$('#recMax').textContent=test?'':'いちばん長くて '+(mh?mh+'時間':'')+(mm?mm+'分':'')+' で自動で止まります';
   $('#stopBtn').hidden=test;$('#stopBtn').nextElementSibling.hidden=test;
   go('s-rec');
   r.tm=setInterval(()=>tick(r),250);
@@ -444,7 +448,7 @@ const label=r=>{const d=new Date(r.id);return (d.getMonth()+1)+'/'+d.getDate()+'
 const fileCache=new Map(),recMeta=new Map();
 const fkey=r=>r.id+'|'+fileName(r);
 async function fileOf(r){recMeta.set(r.id,r);const k=fkey(r);if(fileCache.has(k))return fileCache.get(k);
-  const parts=await getParts(r.id);const f=new File(parts.map(p=>p.data),fileName(r),{type:r.mime||'audio/mpeg'});fileCache.set(k,f);return f}
+  const parts=await getParts(r.id);const t=(r.mime||'audio/mpeg').split(';')[0].trim();const f=new File(parts.map(p=>p.data),fileName(r),{type:r.ext==='m4a'&&!isIOS?'audio/x-m4a':t});fileCache.set(k,f);return f}
 function download(files){for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}}
 let pending=null,failCount=0,lastWhy=''; // pending: {ids, from, test, dl}
 // 押した直後に共有画面を開く（あいだに読み込みをはさむとスマホが共有画面を出してくれないため、ファイルは先に用意しておく）
@@ -472,7 +476,7 @@ render['s-after']=async()=>{const r=await getRec(afterId);if(!r){go('s-home');re
   $('#afSiteWrap').hidden=r.test;$('#afSite').value=r.site||'';
   $('#afName').textContent=fileName(r).replace(/\.\w+$/,'');
   $('#afDur').textContent='長さ '+jdur(r.dur||0);
-  $('#afLater').textContent=r.test?'準備の一覧に戻る':'あとで保存する';
+  $('#afLater').textContent=r.test?'テストをやり直す':'あとで保存する';
   $('#afMsg').hidden=true;failCount=0;$('#afShare').classList.remove('pulse');
   $('#sites').innerHTML=ls.get('sites',[]).map(s=>'<option value="'+esc(s)+'">').join('');
   fileOf(r).catch(()=>{});
@@ -515,7 +519,7 @@ render['s-list']=async()=>{
     (r.saved?'<span class="badge y">保存済</span>':'<span class="badge n">未保存</span>')+
     '<div class="acts"><button data-a="p" data-id="'+r.id+'">▶ 再生</button>'+(r.saved?'':'<button class="b" data-a="s" data-id="'+r.id+'">保存</button>')+'<button data-a="d" data-id="'+r.id+'">削除</button></div></div>').join('')||
     '<p class="small">録音はまだありません。</p>';
-  const un=recs.filter(r=>!r.saved);$('#lsShareAll').hidden=un.length<2;$('#lsShareAll').textContent='未保存の'+un.length+'件をまとめて保存';
+  const un=recs.filter(r=>!r.saved);$('#lsShareAll').hidden=un.length<2;$('#lsShareAll').textContent=un.length>10?'未保存のうち古い10件をまとめて保存':'未保存の'+un.length+'件をまとめて保存';
   $('#lsNote').textContent=keep?'保存済みの録音は、'+keep+'日後にスマホから自動で消えます。':'';
   un.forEach(r=>fileOf(r).catch(()=>{}));
 };
@@ -528,7 +532,7 @@ $('#lsItems').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b
     if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='もう一度押すと削除';setTimeout(()=>{if(b.isConnected){b.classList.remove('arm');b.textContent='削除'}},3000);return}
     stopPlay();await delRec(id);render['s-list']()}
 };
-$('#lsShareAll').onclick=()=>{const ids=[...recMeta.values()].filter(r=>!r.saved&&!r.recording).map(r=>r.id);doShare(ids,'s-list',$('#lsMsg'),$('#lsShareAll'))};
+$('#lsShareAll').onclick=()=>{const ids=[...recMeta.values()].filter(r=>!r.saved&&!r.recording).sort((a,b)=>a.id-b.id).map(r=>r.id).slice(0,10);doShare(ids,'s-list',$('#lsMsg'),$('#lsShareAll'))};
 
 /* ---------- メニュー・手順書 ---------- */
 render['s-menu']=()=>{$('#setMax').value=ls.get('max',120);$('#setKeep').value=ls.get('keep',0);$('#ver').textContent='バージョン '+VERSION};
